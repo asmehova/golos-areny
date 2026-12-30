@@ -59,8 +59,8 @@ else{
    const tick=async()=>{
     if(!micActive)return;analyser.getByteTimeDomainData(samples);let sum=0;for(const v of samples){const n=(v-128)/128;sum+=n*n}
     const rms=Math.sqrt(sum/samples.length);
-    const level=Math.min(100,Math.round(Math.max(0,(rms-0.008)/0.16)*100));$('micPercent').textContent=level+'%';$('micBar').style.width=level+'%';
-    if(raceRunning&&rms>0.035&&progress<100){progress=Math.min(100,progress+0.7);$('micStatus').textContent='🏁 Гонка идёт · твой прогресс '+Math.round(progress)+'%';}
+    const level=Math.min(100,Math.round(Math.max(0,(rms-0.015)/0.30)*100));$('micPercent').textContent=level+'%';$('micBar').style.width=level+'%';
+    if(raceRunning&&rms>0.065&&progress<100){progress=Math.min(100,progress+0.7);$('micStatus').textContent='🏁 Гонка идёт · твой прогресс '+Math.round(progress)+'%';}
     else if(!raceRunning)$('micStatus').textContent='Микрофон активен · уровень голоса '+level+'% · ждём старт ведущего';
     const now=Date.now();if(now-lastWrite>900){lastWrite=now;const {error}=await db.from('arena_players').update({progress:Math.round(progress)}).eq('id',playerId);if(error)$('micStatus').textContent='Ошибка сохранения: '+error.message;}
     animationFrame=requestAnimationFrame(tick);
