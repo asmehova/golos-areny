@@ -36,7 +36,7 @@ else{
   $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('pause');$('raceReset').onclick=()=>sendRace('reset');
   status.textContent='Комната создана. Покажи QR-код гостям или отправь ссылку.';
  };
- const joinCode=params.get('join');if(joinCode){$('code').value=joinCode.toUpperCase();$('code').readOnly=true;$('nick').focus();}
+ const joinCode=params.get('join');if(joinCode){document.body.classList.add('player-only');$('code').value=joinCode.toUpperCase();$('code').hidden=true;$('playerCard').querySelector('h2').textContent='🏁 Ты на арене!';$('playerCard').querySelector('p').hidden=true;$('status').hidden=true;$('nick').focus();}
  $('join').onclick=async()=>{
   const code=$('code').value.trim().toUpperCase(),nickname=$('nick').value.trim();
   if(!code||!nickname){status.textContent='Введи имя и выбери персонажа.';return}
@@ -59,8 +59,9 @@ else{
    const tick=async()=>{
     if(!micActive)return;analyser.getByteTimeDomainData(samples);let sum=0;for(const v of samples){const n=(v-128)/128;sum+=n*n}
     const rms=Math.sqrt(sum/samples.length);
-    if(raceRunning&&rms>0.035&&progress<100){progress=Math.min(100,progress+0.7);$('micStatus').textContent='🏁 Гонка идёт · '+Math.round(progress)+'%';}
-    else if(!raceRunning)$('micStatus').textContent='Микрофон включён · ждём старт ведущего';
+    const level=Math.min(100,Math.round(Math.max(0,(rms-0.008)/0.16)*100));$('micPercent').textContent=level+'%';$('micBar').style.width=level+'%';
+    if(raceRunning&&rms>0.035&&progress<100){progress=Math.min(100,progress+0.7);$('micStatus').textContent='🏁 Гонка идёт · твой прогресс '+Math.round(progress)+'%';}
+    else if(!raceRunning)$('micStatus').textContent='Микрофон активен · уровень голоса '+level+'% · ждём старт ведущего';
     const now=Date.now();if(now-lastWrite>900){lastWrite=now;const {error}=await db.from('arena_players').update({progress:Math.round(progress)}).eq('id',playerId);if(error)$('micStatus').textContent='Ошибка сохранения: '+error.message;}
     animationFrame=requestAnimationFrame(tick);
    };tick();
@@ -76,7 +77,7 @@ else{
   else{
    const draw=async()=>{const {data,error:e}=await db.from('arena_players').select('nickname,avatar,progress').eq('room_id',room.id).order('created_at');if(e){$('screenStatus').textContent='Ошибка обновления табло.';return}
     const winner=(data||[]).find(p=>Number(p.progress)>=100);
-    $('board').innerHTML=(data||[]).map((p,i)=>'<div class="card"><h2>'+(p.avatar||'🏁')+' '+esc(p.nickname||'Игрок '+(i+1))+'</h2><div class="race-track"><span style="width:'+Math.max(0,Math.min(100,Number(p.progress)||0))+'%"></span></div><p class="muted">'+Math.round(Number(p.progress)||0)+'%</p>'+(Number(p.progress)>=100?'<div class="winner">🏆 ФИНИШ!</div>':'')+'</div>').join('');
+    $('board').innerHTML=(data||[]).map((p,i)=>'<div class="race-lane '+(Number(p.progress)>0&&Number(p.progress)<100?'running':'')+'"><div class="lane-name">'+esc(p.nickname||'Игрок '+(i+1))+' · '+Math.round(Number(p.progress)||0)+'%</div><div class="runner" style="--progress:'+Math.max(0,Math.min(88,Number(p.progress)||0))+'">'+(p.avatar||'🏁')+'</div><div class="race-track"><span style="width:'+Math.max(0,Math.min(100,Number(p.progress)||0))+'%"></span></div></div>'+(Number(p.progress)>=100?'<div class="winner">🏆 ФИНИШ!</div>':'')+'</div>').join('');
     $('screenStatus').innerHTML=winner?'<div class="winner">🏆 Победитель: '+esc(winner.nickname)+'</div>':'Участников: '+(data||[]).length;
    };
    await draw();db.channel('screen-'+screenCode).on('postgres_changes',{event:'*',schema:'public',table:'arena_players',filter:'room_id=eq.'+room.id},draw).subscribe();
