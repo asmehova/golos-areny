@@ -14,7 +14,7 @@
 .runner{position:relative;z-index:1;font-size:36px;display:inline-block;transform:translateX(0);transition:transform .35s ease}
 .running .runner{animation:bob .22s infinite alternate}
 @keyframes bob{from{translate:0 0;rotate:-8deg}to{translate:0 -7px;rotate:8deg}}
-.running .runner{transform:translateX(calc(var(--progress)*1%))}
+.running .runner{margin-left:calc(var(--progress)*1%)}
 .lane-name{font-size:14px;color:var(--muted);margin-bottom:4px}
 .player-only .card{padding:22px}.avatars{display:flex;gap:8px;flex-wrap:wrap}.avatar-choice{width:52px;height:52px;padding:0;font-size:25px;background:#303a28;color:white;border:1px solid #59664a}.avatar-choice.selected{outline:3px solid var(--lime);background:#465238}.player-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #303a28}.player-row b{font-size:15px}.player-row small{color:var(--muted);margin-left:auto}
 </style></head><body><main>
