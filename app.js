@@ -63,7 +63,7 @@ else{
     const level=Math.min(100,Math.round(Math.max(0,(rms-0.015)/0.30)*100));$('micPercent').textContent=level+'%';$('micBar').style.width=level+'%';
     const now=Date.now(),dt=lastTick?Math.min(.12,(now-lastTick)/1000):.016;lastTick=now;const shouting=rms>0.065;const forward=shouting?((rms>0.20?8:5.2)*dt):0;const backward=windEnabled&&!shouting?1.35*dt:0;if(raceRunning&&progress<100){progress=Math.max(0,Math.min(100,progress+forward-backward));$('micStatus').textContent=shouting?'🏁 Перегони тривають · твій прогрес '+Math.round(progress)+'%':windEnabled?'💨 Вітер зносить назад':'Тисни на голос!';}
     else if(!raceRunning)$('micStatus').textContent='Мікрофон активний · рівень голосу '+level+'% · чекаємо на старт ведучого';
-    const now=Date.now();if(now-lastWrite>900){lastWrite=now;const {error}=await db.from('arena_players').update({progress:Math.round(progress)}).eq('id',playerId);if(error)$('micStatus').textContent='Помилка збереження: '+error.message;}
+    if(now-lastWrite>900){lastWrite=now;const {error}=await db.from('arena_players').update({progress:Math.round(progress)}).eq('id',playerId);if(error)$('micStatus').textContent='Помилка збереження: '+error.message;}
     animationFrame=requestAnimationFrame(tick);
    };tick();
   }catch(err){$('micStatus').textContent=err.name==='NotAllowedError'?'Немає доступу до мікрофона. Дозволь його в налаштуваннях браузера.':'Не вдалося ввімкнути мікрофон: '+err.message;}
