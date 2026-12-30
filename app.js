@@ -14,7 +14,8 @@ else{
   $(targetId).innerHTML=(data||[]).map((p,i)=>'<div class="player-row"><span>'+(p.avatar||'🏁')+'</span><b>'+esc(p.nickname||'Гравець '+(i+1))+'</b><small>'+(Number(p.progress)||0)+'%</small></div>').join('')||'<p class="muted">Поки ніхто не приєднався.</p>';
   $(countId).textContent='Учасників: '+(data||[]).length;
  }
- function startHostTimer(){if(roundTimer)clearInterval(roundTimer);const paint=()=>{const left=Math.max(0,Math.ceil((roundEndsAt-Date.now())/1000));$('raceTimer').textContent='Залишилось: '+left+' с';if(left<=0){raceRunning=false;clearInterval(roundTimer);roomChannel?.send({type:'broadcast',event:'race',payload:{state:'finish'}});$('raceStatus').textContent='Час вийшов!';}};paint();roundTimer=setInterval(paint,200);}\n function subscribeRoom(rid,code,onRace){
+ function startHostTimer(){if(roundTimer)clearInterval(roundTimer);const paint=()=>{const left=Math.max(0,Math.ceil((roundEndsAt-Date.now())/1000));$('raceTimer').textContent='Залишилось: '+left+' с';if(left<=0){raceRunning=false;clearInterval(roundTimer);roomChannel?.send({type:'broadcast',event:'race',payload:{state:'finish'}});$('raceStatus').textContent='Час вийшов!';}};paint();roundTimer=setInterval(paint,200);}
+ function subscribeRoom(rid,code,onRace){
   roomChannel=db.channel('arena-room-'+code).on('broadcast',{event:'race'},({payload})=>onRace(payload)).subscribe();
  }
  $('create').onclick=async()=>{
