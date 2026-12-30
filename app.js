@@ -6,7 +6,8 @@ if(!configured){status.textContent='Для онлайн-режима подкл�
 else{
  const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
  const makeCode=()=>Math.random().toString(36).slice(2,8).toUpperCase();
- let hostChannel=null;
+ let selectedAvatar='🦊', micStream=null, audioContext=null, animationFrame=0, playerId=null, progress=0, lastWrite=0, micActive=false;
+ document.querySelectorAll('.avatar-choice').forEach(btn=>btn.onclick=()=>{selectedAvatar=btn.dataset.avatar;document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.toggle('selected',x===btn));});
  async function loadPlayers(roomId,targetId,countId){
    const {data,error}=await db.from('arena_players').select('nickname,avatar,progress').eq('room_id',roomId).order('created_at');
    if(error){$(countId).textContent='Не удалось обновить список: '+error.message;return}
@@ -21,7 +22,7 @@ else{
    const invite=location.origin+'/?join='+code;
    $('copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(invite);status.textContent='Ссылка скопирована.'}catch{status.textContent='Ссылка для гостей: '+invite}};
    await loadPlayers(room.id,'hostPlayers','hostCount');
-   hostChannel=db.channel('host-'+code).on('postgres_changes',{event:'*',schema:'public',table:'arena_players',filter:'room_id=eq.'+room.id},()=>loadPlayers(room.id,'hostPlayers','hostCount')).subscribe();
+   db.channel('host-'+code).on('postgres_changes',{event:'*',schema:'public',table:'arena_players',filter:'room_id=eq.'+room.id},()=>loadPlayers(room.id,'hostPlayers','hostCount')).subscribe();
    status.textContent='Комната создана. Покажи гостям код или отправь ссылку.';
  };
  const joinCode=new URLSearchParams(location.search).get('join');if(joinCode)$('code').value=joinCode;
@@ -30,10 +31,32 @@ else{
    if(!code||!nickname){status.textContent='Введи код комнаты и имя.';return}
    $('join').disabled=true;const {data:room,error}=await db.from('arena_rooms').select('id').eq('code',code).single();
    if(error||!room){status.textContent='Комната не найдена.';$('join').disabled=false;return}
-   const {error:e}=await db.from('arena_players').insert({room_id:room.id,nickname});
-   status.textContent=e?'Не удалось подключиться: '+e.message:'Ты в игре! Ожидай старта ведущего.';
-   $('join').disabled=false;
+   const {data:player,error:e}=await db.from('arena_players').insert({room_id:room.id,nickname,avatar:selectedAvatar,progress:0}).select('id').single();
+   if(e){status.textContent='Не удалось подключиться: '+e.message;$('join').disabled=false;return}
+   playerId=player.id;$('playerWelcome').textContent='Ты играешь за '+selectedAvatar+' '+nickname+'. Говори, чтобы двигаться!';
+   $('playerControls').hidden=false;$('join').hidden=true;$('micButton').onclick=toggleMic;
+   status.textContent='Ты в игре! Включи микрофон, когда ведущий начнёт.';
  };
+ async function toggleMic(){
+   if(micActive){stopMic();return}
+   if(!navigator.mediaDevices?.getUserMedia){$('micStatus').textContent='Этот браузер не поддерживает доступ к микрофону. Попробуй Safari или Chrome.';return}
+   try{
+     micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+     audioContext=new (window.AudioContext||window.webkitAudioContext)();
+     if(audioContext.state==='suspended')await audioContext.resume();
+     const source=audioContext.createMediaStreamSource(micStream), analyser=audioContext.createAnalyser();analyser.fftSize=512;source.connect(analyser);
+     const samples=new Uint8Array(analyser.fftSize);micActive=true;$('micButton').textContent='⏹ Выключить микрофон';$('micStatus').textContent='Микрофон включён. Говори, чтобы продвигаться!';
+     const tick=async()=>{
+       if(!micActive)return;
+       analyser.getByteTimeDomainData(samples);let sum=0;for(const v of samples){const n=(v-128)/128;sum+=n*n}
+       const rms=Math.sqrt(sum/samples.length);
+       if(rms>0.035){progress=Math.min(100,progress+0.8);$('micStatus').textContent='Голос активен · прогресс '+Math.round(progress)+'%';}
+       const now=Date.now();if(now-lastWrite>1200){lastWrite=now;const {error}=await db.from('arena_players').update({progress:Math.round(progress)}).eq('id',playerId);if(error)$('micStatus').textContent='Не удалось сохранить прогресс: '+error.message;}
+       animationFrame=requestAnimationFrame(tick);
+     };tick();
+   }catch(err){$('micStatus').textContent=err.name==='NotAllowedError'?'Нет доступа к микрофону. Разреши его в настройках браузера.':'Не удалось включить микрофон: '+err.message;}
+ }
+ function stopMic(){micActive=false;cancelAnimationFrame(animationFrame);micStream?.getTracks().forEach(t=>t.stop());audioContext?.close();micStream=null;audioContext=null;$('micButton').textContent='🎤 Включить микрофон';$('micStatus').textContent='Микрофон выключен.';}
  $('screen').onclick=()=>{const c=$('screenCode').value.trim().toUpperCase();if(c)location.href='?screen='+encodeURIComponent(c)};
  const code=new URLSearchParams(location.search).get('screen');
  if(code){
