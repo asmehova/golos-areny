@@ -30,4 +30,6 @@
 window.addEventListener('error',e=>{const s=document.getElementById('status');if(s)s.textContent='Помилка JavaScript: '+(e.message||'невідома помилка')});
 window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('status');if(s)s.textContent='Помилка завантаження: '+(e.reason?.message||String(e.reason||'невідома помилка'))});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('create'),s=document.getElementById('status');if(b)b.addEventListener('click',()=>{if(s&&s.textContent.startsWith('Статус:'))s.textContent='Кнопка натиснута. Очікуємо відповідь застосунку…'});});
-</script><script type="module" src="./app.js"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase.js"></script>
+<script src="./app.js"></script></body></html>
