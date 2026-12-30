@@ -1,5 +1,7 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, configured } from './supabase.js';
+const createClient=window.supabase?.createClient;
+const SUPABASE_URL=window.SUPABASE_URL;
+const SUPABASE_ANON_KEY=window.SUPABASE_ANON_KEY;
+const configured=Boolean(window.SUPABASE_CONFIGURED&&createClient);
 const $=id=>document.getElementById(id), status=$('status');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 if(!configured){status.textContent='Для онлайн-режиму під’єднай Supabase.';}
