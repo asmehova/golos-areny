@@ -14,7 +14,8 @@ else{
   $(targetId).innerHTML=(data||[]).map((p,i)=>'<div class="player-row"><span>'+(p.avatar||'🏁')+'</span><b>'+esc(p.nickname||'Гравець '+(i+1))+'</b><small>'+(Number(p.progress)||0)+'%</small></div>').join('')||'<p class="muted">Поки ніхто не приєднався.</p>';
   $(countId).textContent='Учасників: '+(data||[]).length;
  }
- function startHostTimer(){if(roundTimer)clearInterval(roundTimer);const paint=()=>{const left=Math.max(0,Math.ceil((roundEndsAt-Date.now())/1000));$('raceTimer').textContent='Залишилось: '+left+' с';if(left<=0){raceRunning=false;clearInterval(roundTimer);roomChannel?.send({type:'broadcast',event:'race',payload:{state:'finish'}});$('raceStatus').textContent='Час вийшов!';}};paint();roundTimer=setInterval(paint,200);}\n function subscribeRoom(rid,code,onRace){
+ function startHostTimer(){if(roundTimer)clearInterval(roundTimer);const paint=()=>{const left=Math.max(0,Math.ceil((roundEndsAt-Date.now())/1000));$('raceTimer').textContent='Залишилось: '+left+' с';if(left<=0){raceRunning=false;clearInterval(roundTimer);roomChannel?.send({type:'broadcast',event:'race',payload:{state:'finish'}});$('raceStatus').textContent='Час вийшов!';}};paint();roundTimer=setInterval(paint,200);}
+ function subscribeRoom(rid,code,onRace){
   roomChannel=db.channel('arena-room-'+code).on('broadcast',{event:'race'},({payload})=>onRace(payload)).subscribe();
  }
  $('create').onclick=async()=>{
@@ -30,7 +31,7 @@ else{
   subscribeRoom(room.id,code,p=>{if(p.state==='start'){raceRunning=true;roundEndsAt=p.endsAt||0;$('raceStatus').textContent='Перегони тривають!';startHostTimer();}else{raceRunning=false;if(roundTimer)clearInterval(roundTimer);$('raceStatus').textContent=p.state==='pause'?'Пауза.':p.state==='finish'?'Час вийшов!':'Перегони скинуто.';}});
   async function sendRace(state){
    if(state==='reset'){const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Сброс не удался: '+e.message;return}}
-   raceRunning=state==='start';await roomChannel.send({type:'broadcast',event:'race',payload:{state}});
+   raceRunning=state==='start';if(state==='start'){roundEndsAt=Date.now()+roundDuration*1000;startHostTimer();}else{if(roundTimer)clearInterval(roundTimer);$('raceTimer').textContent='';}await roomChannel.send({type:'broadcast',event:'race',payload:{state,duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});
    $('raceStatus').textContent=state==='start'?'Перегони тривають!':state==='pause'?'Пауза.':'Перегони скинуто.';
   }
   $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('pause');$('raceReset').onclick=()=>sendRace('reset');
@@ -46,7 +47,7 @@ else{
   if(e){status.textContent='Не вдалося приєднатися: '+e.message;$('join').disabled=false;return}
   playerId=player.id;$('playerWelcome').textContent='Ти граєш за '+selectedAvatar+' '+nickname+'. Дочекайся старту від ведучого!';
   $('playerControls').hidden=false;$('join').hidden=true;$('micButton').onclick=toggleMic;
-  subscribeRoom(room.id,code,p=>{raceRunning=p.state==='start';$('micStatus').textContent=p.state==='start'?'🏁 Перегони почалися! Говори, щоб рухатися.':p.state==='pause'?'⏸ Гонка на паузе.':'Перегони скинуто. Ждём старт ведущего.';if(p.state==='reset'){progress=0;stopMic();}});
+  subscribeRoom(room.id,code,p=>{raceRunning=p.state==='start';if(typeof p.wind==='boolean')windEnabled=p.wind;$('micStatus').textContent=p.state==='start'?'🏁 Перегони почалися! Говори, щоб рухатися.':p.state==='pause'?'⏸ Гонка на паузе.':'Перегони скинуто. Ждём старт ведущего.';if(p.state==='reset'){progress=0;stopMic();}});
   $('micStatus').textContent='Підключено. Чекай на старт ведучого.';status.textContent='Ти у грі!';
  };
  async function toggleMic(){
@@ -60,7 +61,7 @@ else{
     if(!micActive)return;analyser.getByteTimeDomainData(samples);let sum=0;for(const v of samples){const n=(v-128)/128;sum+=n*n}
     const rms=Math.sqrt(sum/samples.length);
     const level=Math.min(100,Math.round(Math.max(0,(rms-0.015)/0.30)*100));$('micPercent').textContent=level+'%';$('micBar').style.width=level+'%';
-    if(raceRunning&&rms>0.065&&progress<100){progress=Math.min(100,progress+0.7);$('micStatus').textContent='🏁 Перегони тривають · твій прогрес '+Math.round(progress)+'%';}
+    const now=Date.now(),dt=lastTick?Math.min(.12,(now-lastTick)/1000):.016;lastTick=now;const shouting=rms>0.065;const forward=shouting?((rms>0.20?8:5.2)*dt):0;const backward=windEnabled&&!shouting?1.35*dt:0;if(raceRunning&&progress<100){progress=Math.max(0,Math.min(100,progress+forward-backward));$('micStatus').textContent=shouting?'🏁 Перегони тривають · твій прогрес '+Math.round(progress)+'%':windEnabled?'💨 Вітер зносить назад':'Тисни на голос!';}
     else if(!raceRunning)$('micStatus').textContent='Мікрофон активний · рівень голосу '+level+'% · чекаємо на старт ведучого';
     const now=Date.now();if(now-lastWrite>900){lastWrite=now;const {error}=await db.from('arena_players').update({progress:Math.round(progress)}).eq('id',playerId);if(error)$('micStatus').textContent='Помилка збереження: '+error.message;}
     animationFrame=requestAnimationFrame(tick);
