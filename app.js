@@ -20,6 +20,7 @@ else{
  }
  $('create').onclick=async()=>{
   $('create').disabled=true;status.textContent='Створюємо кімнату…';
+  try{
   const code=makeCode(),{data:room,error}=await db.from('arena_rooms').insert({code}).select('id').single();
   if(error){status.textContent='Помилка створення: '+error.message;$('create').disabled=false;return}
   roomId=room.id;roundDuration=Math.max(10,Math.min(180,Number($('roundDuration').value)||20));windEnabled=$('windEnabled').checked;$('roomcode').textContent=code;$('hostPanel').hidden=false;
@@ -37,6 +38,7 @@ else{
   }
   $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('pause');$('raceReset').onclick=()=>sendRace('reset');
   status.textContent='Кімнату створено. Раунд: '+roundDuration+' с · вітер '+(windEnabled?'увімкнено':'вимкнено')+'. Покажи гостям QR-код.';
+  }catch(err){console.error('Room creation failed:',err);status.textContent='Помилка створення кімнати: '+(err?.message||String(err));$('create').disabled=false;}
  };
  const joinCode=params.get('join');if(joinCode){document.body.classList.add('player-only');$('code').value=joinCode.toUpperCase();$('code').hidden=true;$('playerCard').querySelector('h2').textContent='🏁 Ты на арене!';$('playerCard').querySelector('p').hidden=true;$('status').hidden=true;$('nick').focus();}
  $('join').onclick=async()=>{
