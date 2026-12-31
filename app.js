@@ -19,24 +19,37 @@ else{
   roomChannel=db.channel('arena-room-'+code).on('broadcast',{event:'race'},({payload})=>onRace(payload)).subscribe();
  }
  $('create').onclick=async()=>{
-  $('create').disabled=true;status.textContent='Створюємо кімнату…';
-  const code=makeCode(),{data:room,error}=await db.from('arena_rooms').insert({code}).select('id').single();
-  if(error){status.textContent='Помилка створення: '+error.message;$('create').disabled=false;return}
-  roomId=room.id;roundDuration=Math.max(10,Math.min(180,Number($('roundDuration').value)||20));windEnabled=$('windEnabled').checked;$('roomcode').textContent=code;$('hostPanel').hidden=false;
-  const invite=location.origin+'/?join='+encodeURIComponent(code);
-  $('copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(invite);status.textContent='Посилання скопійовано.'}catch{status.textContent=invite}};
-  const qr=$('roomQr');if(window.QRCode)new QRCode(qr,{text:invite,width:132,height:132,colorDark:'#10130d',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});else qr.textContent='QR-код тимчасово недоступний';
-  await loadPlayers(room.id,'hostPlayers','hostCount');
-  db.channel('host-'+code).on('postgres_changes',{event:'*',schema:'public',table:'arena_players',filter:'room_id=eq.'+room.id},()=>loadPlayers(room.id,'hostPlayers','hostCount')).subscribe();
-  subscribeRoom(room.id,code,p=>{if(p.state==='start'){raceRunning=true;roundEndsAt=p.endsAt||0;$('raceStatus').textContent='Перегони тривають!';startHostTimer();}else{raceRunning=false;if(roundTimer)clearInterval(roundTimer);$('raceStatus').textContent=p.state==='pause'?'Пауза.':p.state==='finish'?'Час вийшов!':'Перегони скинуто.';}});
-  async function sendRace(state){
-   if(state==='start'){const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Не вдалося почати: '+e.message;return}roundEndsAt=Date.now()+roundDuration*1000;startHostTimer();}
-   else{raceRunning=false;if(roundTimer)clearInterval(roundTimer);$('raceTimer').textContent='';}
-   raceRunning=state==='start';await roomChannel.send({type:'broadcast',event:'race',payload:{state,resetProgress:state==='start',duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});
-   $('raceStatus').textContent=state==='start'?'Перегони тривають!': 'Перегони зупинено.';
+  const button=$('create');
+  button.disabled=true;button.textContent='Створюємо…';status.textContent='Підключаємося до Supabase та створюємо кімнату…';
+  try{
+   if(!navigator.onLine)throw new Error('Немає підключення до інтернету.');
+   if(!configured||!SUPABASE_URL||!SUPABASE_ANON_KEY)throw new Error('Не налаштовано підключення Supabase.');
+   const code=makeCode();
+   const {data:room,error}=await db.from('arena_rooms').insert({code}).select('id').single();
+   if(error)throw new Error(error.message);
+   if(!room?.id)throw new Error('Supabase не повернув ID створеної кімнати.');
+   roomId=room.id;roundDuration=Math.max(10,Math.min(180,Number($('roundDuration').value)||20));windEnabled=$('windEnabled').checked;
+   $('roomcode').textContent=code;$('hostPanel').hidden=false;
+   const invite=location.origin+'/?join='+encodeURIComponent(code);
+   $('copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(invite);status.textContent='Посилання скопійовано.'}catch{status.textContent=invite}};
+   const qr=$('roomQr');qr.innerHTML='';if(window.QRCode)new QRCode(qr,{text:invite,width:132,height:132,colorDark:'#10130d',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});else qr.textContent='QR-код тимчасово недоступний';
+   await loadPlayers(room.id,'hostPlayers','hostCount');
+   db.channel('host-'+code).on('postgres_changes',{event:'*',schema:'public',table:'arena_players',filter:'room_id=eq.'+room.id},()=>loadPlayers(room.id,'hostPlayers','hostCount')).subscribe();
+   subscribeRoom(room.id,code,p=>{if(p.state==='start'){raceRunning=true;roundEndsAt=p.endsAt||0;$('raceStatus').textContent='Перегони тривають!';startHostTimer();}else{raceRunning=false;if(roundTimer)clearInterval(roundTimer);$('raceStatus').textContent=p.state==='pause'?'Пауза.':p.state==='finish'?'Час вийшов!':'Перегони зупинено.';}});
+   async function sendRace(state){
+    if(state==='start'){const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Не вдалося почати: '+e.message;return}roundEndsAt=Date.now()+roundDuration*1000;startHostTimer();}
+    else{raceRunning=false;if(roundTimer)clearInterval(roundTimer);$('raceTimer').textContent='';}
+    raceRunning=state==='start';await roomChannel.send({type:'broadcast',event:'race',payload:{state,resetProgress:state==='start',duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});
+    $('raceStatus').textContent=state==='start'?'Перегони тривають!':'Перегони зупинено.';
+   }
+   $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('reset');
+   status.textContent='Кімнату створено. Раунд: '+roundDuration+' с · вітер '+(windEnabled?'увімкнено':'вимкнено')+'. Покажи гостям QR-код.';
+   button.textContent='Створити ще одну кімнату';
+  }catch(err){
+   console.error('Room creation failed:',err);
+   status.textContent='Не вдалося створити кімнату: '+(err?.message||String(err));
+   button.disabled=false;button.textContent='Спробувати ще раз';
   }
-  $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('reset');
-  status.textContent='Кімнату створено. Раунд: '+roundDuration+' с · вітер '+(windEnabled?'увімкнено':'вимкнено')+'. Покажи гостям QR-код.';
  };
  const joinCode=params.get('join');if(joinCode){document.body.classList.add('player-only');$('code').value=joinCode.toUpperCase();$('code').hidden=true;$('playerCard').querySelector('h2').textContent='🏁 Ти на арені!';$('playerCard').querySelector('p').hidden=true;$('status').hidden=true;$('nick').focus();}
  $('join').onclick=async()=>{
