@@ -43,11 +43,11 @@ body.screen-mode #screenStatus{margin-top:12px;font-size:clamp(16px,1.5vw,22px);
 
 /* Runner animation with articulated legs */
 body.screen-mode .runner{width:clamp(44px,5vw,68px);height:clamp(58px,7vh,78px);bottom:9px;display:flex;align-items:flex-start;justify-content:center;}
-body.screen-mode .runner-body{position:relative;z-index:2;display:block;font-size:clamp(32px,3.8vw,48px);line-height:1;filter:drop-shadow(0 5px 3px #18314b88);animation:runner-body-bob .22s ease-in-out infinite alternate;}
+body.screen-mode .race-lane.running .runner-body{position:relative;z-index:2;display:block;font-size:clamp(32px,3.8vw,48px);line-height:1;filter:drop-shadow(0 5px 3px #18314b88);animation:runner-body-bob .22s ease-in-out infinite alternate;}
 .runner-leg{position:absolute;z-index:1;display:block;left:50%;top:36px;width:9px;height:24px;border-radius:8px;background:linear-gradient(180deg,#26394c,#071522);transform-origin:top center;box-shadow:0 2px 2px #0006;}
-.running .leg-a{animation:leg-run .22s ease-in-out infinite alternate;}
-.running .leg-b{animation:leg-run .22s ease-in-out infinite alternate-reverse;}
-.runner:not(.running) .runner-leg{display:none;}
+body.screen-mode .race-lane.running .leg-a{animation:leg-run .22s ease-in-out infinite alternate;}
+body.screen-mode .race-lane.running .leg-b{animation:leg-run .22s ease-in-out infinite alternate-reverse;}
+body.screen-mode .runner-leg{display:block;}
 @keyframes leg-run{0%{transform:rotate(-48deg) translateY(0)}100%{transform:rotate(48deg) translateY(1px)}}
 @keyframes runner-body-bob{from{transform:translateY(1px) rotate(-5deg)}to{transform:translateY(-8px) rotate(5deg)}}
 .race-lane.running .runner:after{content:"💨";position:absolute;left:-26px;top:24px;font-size:20px;animation:snow-trail .35s ease-in-out infinite alternate;}
