@@ -6,7 +6,7 @@ if(!configured){status.textContent='Для онлайн-режиму під’є
 else{
  const db=createClient(SUPABASE_URL,SUPABASE_ANON_KEY), params=new URLSearchParams(location.search);
  const makeCode=()=>Math.random().toString(36).slice(2,8).toUpperCase();
- let selectedAvatar='🦊',micStream=null,audioContext=null,animationFrame=0,playerId=null,progress=0,lastWrite=0,lastTick=0,micActive=false,raceRunning=false,roomChannel=null,roomId=null,roundDuration=20,windEnabled=true,roundEndsAt=0,roundTimer=null;
+ let selectedAvatar='🎅💻',micStream=null,audioContext=null,animationFrame=0,playerId=null,progress=0,lastWrite=0,lastTick=0,micActive=false,raceRunning=false,roomChannel=null,roomId=null,roundDuration=20,windEnabled=true,roundEndsAt=0,roundTimer=null;
  document.querySelectorAll('.avatar-choice').forEach(btn=>btn.onclick=()=>{selectedAvatar=btn.dataset.avatar;document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.toggle('selected',x===btn));});
  async function loadPlayers(rid,targetId,countId){
   const {data,error}=await db.from('arena_players').select('nickname,avatar,progress').eq('room_id',rid).order('created_at');
@@ -30,7 +30,7 @@ else{
   db.channel('host-'+code).on('postgres_changes',{event:'*',schema:'public',table:'arena_players',filter:'room_id=eq.'+room.id},()=>loadPlayers(room.id,'hostPlayers','hostCount')).subscribe();
   subscribeRoom(room.id,code,p=>{if(p.state==='start'){raceRunning=true;roundEndsAt=p.endsAt||0;$('raceStatus').textContent='Перегони тривають!';startHostTimer();}else{raceRunning=false;if(roundTimer)clearInterval(roundTimer);$('raceStatus').textContent=p.state==='pause'?'Пауза.':p.state==='finish'?'Час вийшов!':'Перегони скинуто.';}});
   async function sendRace(state){
-   if(state==='reset'){const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Сброс не удался: '+e.message;return}}
+   if(state==='reset'){const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Не вдалося скинути: '+e.message;return}}
    raceRunning=state==='start';if(state==='start'){roundEndsAt=Date.now()+roundDuration*1000;startHostTimer();}else{if(roundTimer)clearInterval(roundTimer);$('raceTimer').textContent='';}await roomChannel.send({type:'broadcast',event:'race',payload:{state,duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});
    $('raceStatus').textContent=state==='start'?'Перегони тривають!':state==='pause'?'Пауза.':'Перегони скинуто.';
   }
@@ -52,7 +52,7 @@ else{
  };
  async function toggleMic(){
   if(micActive){stopMic();return}
-  if(!navigator.mediaDevices?.getUserMedia){$('micStatus').textContent='Дозволь доступ до мікрофона в Safari або Chrome.';return}
+  if(!navigator.mediaDevices?.getUserMedia){$('micStatus').textContent='Надай доступ до мікрофона в Safari або Chrome.';return}
   try{
    micStream=await navigator.mediaDevices.getUserMedia({audio:true});audioContext=new (window.AudioContext||window.webkitAudioContext)();if(audioContext.state==='suspended')await audioContext.resume();
    const source=audioContext.createMediaStreamSource(micStream),analyser=audioContext.createAnalyser();analyser.fftSize=512;source.connect(analyser);
@@ -61,7 +61,7 @@ else{
     if(!micActive)return;analyser.getByteTimeDomainData(samples);let sum=0;for(const v of samples){const n=(v-128)/128;sum+=n*n}
     const rms=Math.sqrt(sum/samples.length);
     const level=Math.min(100,Math.round(Math.max(0,(rms-0.015)/0.30)*100));$('micPercent').textContent=level+'%';$('micBar').style.width=level+'%';
-    const now=Date.now(),dt=lastTick?Math.min(.12,(now-lastTick)/1000):.016;lastTick=now;const shouting=rms>0.065;const forward=shouting?((rms>0.20?8:5.2)*dt):0;const backward=windEnabled&&!shouting?1.35*dt:0;if(raceRunning&&progress<100){progress=Math.max(0,Math.min(100,progress+forward-backward));$('micStatus').textContent=shouting?'🏁 Перегони тривають · твій прогрес '+Math.round(progress)+'%':windEnabled?'💨 Вітер зносить назад':'Тисни на голос!';}
+    const now=Date.now(),dt=lastTick?Math.min(.12,(now-lastTick)/1000):.016;lastTick=now;const shouting=rms>0.065;const forward=shouting?((rms>0.20?8:5.2)*dt):0;const backward=windEnabled&&!shouting?3*dt:0;if(raceRunning&&progress<100){progress=Math.max(0,Math.min(100,progress+forward-backward));$('micStatus').textContent=shouting?'🏁 Перегони тривають · твій прогрес '+Math.round(progress)+'%':windEnabled?'💨 Вітер зносить назад':'Додай гучності голосу!';}
     else if(!raceRunning)$('micStatus').textContent='Мікрофон активний · рівень голосу '+level+'% · чекаємо на старт ведучого';
     if(now-lastWrite>900){lastWrite=now;const {error}=await db.from('arena_players').update({progress:Math.round(progress)}).eq('id',playerId);if(error)$('micStatus').textContent='Помилка збереження: '+error.message;}
     animationFrame=requestAnimationFrame(tick);
@@ -78,7 +78,7 @@ else{
   else{
    const draw=async()=>{const {data,error:e}=await db.from('arena_players').select('nickname,avatar,progress').eq('room_id',room.id).order('created_at');if(e){$('screenStatus').textContent='Помилка оновлення табло.';return}
     const winner=(data||[]).find(p=>Number(p.progress)>=100);
-    $('board').innerHTML=(data||[]).map((p,i)=>'<div class="race-lane '+(Number(p.progress)>0&&Number(p.progress)<100?'running':'')+'"><div class="lane-name">'+esc(p.nickname||'Гравець '+(i+1))+' · '+Math.round(Number(p.progress)||0)+'%</div><div class="runner" style="left:'+Math.max(0,Math.min(82,Number(p.progress)||0))+'%">'+(p.avatar||'🏁')+'</div><div class="race-track"><span style="width:'+Math.max(0,Math.min(100,Number(p.progress)||0))+'%"></span></div></div>'+(Number(p.progress)>=100?'<div class="winner">🏆 ФІНІШ!</div>':'')+'</div>').join('');
+    $('board').innerHTML='<div class="race-track-group"><div class="billion-finish">💰💸<b>1 МІЛЬЯРД</b>💸💰</div>'+(data||[]).map((p,i)=>'<div class="race-lane '+(Number(p.progress)>0&&Number(p.progress)<100?'running':'')+'"><div class="lane-name">'+esc(p.nickname||'Гравець '+(i+1))+' · '+Math.round(Number(p.progress)||0)+'%</div><div class="runner" style="left:'+Math.max(0,Math.min(82,Number(p.progress)||0))+'%">'+(p.avatar||'🏁')+'</div><div class="race-track"><span style="width:'+Math.max(0,Math.min(100,Number(p.progress)||0))+'%"></span></div></div>').join('')+'</div>';
     $('screenStatus').innerHTML=winner?'<div class="winner">🏆 Переможець: '+esc(winner.nickname)+'</div>':'Учасників: '+(data||[]).length;
    };
    await draw();db.channel('screen-'+screenCode).on('postgres_changes',{event:'*',schema:'public',table:'arena_players',filter:'room_id=eq.'+room.id},draw).subscribe();
