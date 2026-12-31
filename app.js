@@ -35,7 +35,7 @@ else{
    $('raceStatus').textContent=state==='start'?'Перегони тривають!':state==='pause'?'Пауза.':'Перегони скинуто.';
   }
   $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('pause');$('raceReset').onclick=()=>sendRace('reset');
-  $('raceRestart').onclick=async()=>{const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Не вдалося перезапустити: '+e.message;return}await roomChannel.send({type:'broadcast',event:'race',payload:{state:'reset',wind:windEnabled}});progress=0;roundEndsAt=Date.now()+roundDuration*1000;raceRunning=true;startHostTimer();await roomChannel.send({type:'broadcast',event:'race',payload:{state:'start',duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});$('raceStatus').textContent='Новий раунд розпочато!';};
+  $('raceRestart').onclick=async()=>{const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Не вдалося перезапустити: '+e.message;return}progress=0;roundEndsAt=Date.now()+roundDuration*1000;raceRunning=true;startHostTimer();await roomChannel.send({type:'broadcast',event:'race',payload:{state:'start',resetProgress:true,duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});$('raceStatus').textContent='Новий раунд розпочато!';};
   status.textContent='Кімнату створено. Раунд: '+roundDuration+' с · вітер '+(windEnabled?'увімкнено':'вимкнено')+'. Покажи гостям QR-код.';
  };
  const joinCode=params.get('join');if(joinCode){document.body.classList.add('player-only');$('code').value=joinCode.toUpperCase();$('code').hidden=true;$('playerCard').querySelector('h2').textContent='🏁 Ти на арені!';$('playerCard').querySelector('p').hidden=true;$('status').hidden=true;$('nick').focus();}
@@ -48,7 +48,7 @@ else{
   if(e){status.textContent='Не вдалося приєднатися: '+e.message;$('join').disabled=false;return}
   playerId=player.id;$('playerWelcome').textContent='Ти граєш за '+selectedAvatar+' '+nickname+'. Дочекайся старту від ведучого!';
   $('playerControls').hidden=false;$('join').hidden=true;$('micButton').onclick=toggleMic;
-  subscribeRoom(room.id,code,p=>{raceRunning=p.state==='start';if(typeof p.wind==='boolean')windEnabled=p.wind;$('micStatus').textContent=p.state==='start'?'🏁 Перегони почалися! Говори, щоб рухатися.':p.state==='pause'?'⏸ Перегони на паузі.':'Перегони скинуто. Очікуємо на старт ведучого.';if(p.state==='reset'){progress=0;stopMic();}});
+  subscribeRoom(room.id,code,p=>{if(typeof p.wind==='boolean')windEnabled=p.wind;if(p.state==='start'){if(p.resetProgress){progress=0;lastTick=0;}raceRunning=true;$('micStatus').textContent='🏁 Новий раунд! Мікрофон активний — говори, щоб рухатися.';}else if(p.state==='pause'){raceRunning=false;$('micStatus').textContent='⏸ Перегони на паузі. Мікрофон залишається активним.';}else if(p.state==='reset'){raceRunning=false;progress=0;lastTick=0;$('micStatus').textContent=micActive?'Перегони скинуто. Мікрофон активний, чекаємо на старт.':'Перегони скинуто. Увімкни мікрофон перед стартом.';}else{raceRunning=false;$('micStatus').textContent='Час вийшов! Очікуємо наступний раунд.';}});
   $('micStatus').textContent='Підключено. Чекай на старт ведучого.';status.textContent='Ти у грі!';
  };
  async function toggleMic(){
