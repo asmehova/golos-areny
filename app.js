@@ -37,7 +37,7 @@ else{
   $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('pause');$('raceReset').onclick=()=>sendRace('reset');
   status.textContent='Кімнату створено. Раунд: '+roundDuration+' с · вітер '+(windEnabled?'увімкнено':'вимкнено')+'. Покажи гостям QR-код.';
  };
- const joinCode=params.get('join');if(joinCode){document.body.classList.add('player-only');$('code').value=joinCode.toUpperCase();$('code').hidden=true;$('playerCard').querySelector('h2').textContent='🏁 Ты на арене!';$('playerCard').querySelector('p').hidden=true;$('status').hidden=true;$('nick').focus();}
+ const joinCode=params.get('join');if(joinCode){document.body.classList.add('player-only');$('code').value=joinCode.toUpperCase();$('code').hidden=true;$('playerCard').querySelector('h2').textContent='🏁 Ти на арені!';$('playerCard').querySelector('p').hidden=true;$('status').hidden=true;$('nick').focus();}
  $('join').onclick=async()=>{
   const code=$('code').value.trim().toUpperCase(),nickname=$('nick').value.trim();
   if(!code||!nickname){status.textContent='Введи ім’я та обери персонажа.';return}
@@ -47,7 +47,7 @@ else{
   if(e){status.textContent='Не вдалося приєднатися: '+e.message;$('join').disabled=false;return}
   playerId=player.id;$('playerWelcome').textContent='Ти граєш за '+selectedAvatar+' '+nickname+'. Дочекайся старту від ведучого!';
   $('playerControls').hidden=false;$('join').hidden=true;$('micButton').onclick=toggleMic;
-  subscribeRoom(room.id,code,p=>{raceRunning=p.state==='start';if(typeof p.wind==='boolean')windEnabled=p.wind;$('micStatus').textContent=p.state==='start'?'🏁 Перегони почалися! Говори, щоб рухатися.':p.state==='pause'?'⏸ Гонка на паузе.':'Перегони скинуто. Ждём старт ведущего.';if(p.state==='reset'){progress=0;stopMic();}});
+  subscribeRoom(room.id,code,p=>{raceRunning=p.state==='start';if(typeof p.wind==='boolean')windEnabled=p.wind;$('micStatus').textContent=p.state==='start'?'🏁 Перегони почалися! Говори, щоб рухатися.':p.state==='pause'?'⏸ Перегони на паузі.':'Перегони скинуто. Очікуємо на старт ведучого.';if(p.state==='reset'){progress=0;stopMic();}});
   $('micStatus').textContent='Підключено. Чекай на старт ведучого.';status.textContent='Ти у грі!';
  };
  async function toggleMic(){
