@@ -30,12 +30,12 @@ else{
   db.channel('host-'+code).on('postgres_changes',{event:'*',schema:'public',table:'arena_players',filter:'room_id=eq.'+room.id},()=>loadPlayers(room.id,'hostPlayers','hostCount')).subscribe();
   subscribeRoom(room.id,code,p=>{if(p.state==='start'){raceRunning=true;roundEndsAt=p.endsAt||0;$('raceStatus').textContent='Перегони тривають!';startHostTimer();}else{raceRunning=false;if(roundTimer)clearInterval(roundTimer);$('raceStatus').textContent=p.state==='pause'?'Пауза.':p.state==='finish'?'Час вийшов!':'Перегони скинуто.';}});
   async function sendRace(state){
-   if(state==='reset'){const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Не вдалося скинути: '+e.message;return}}
-   raceRunning=state==='start';if(state==='start'){roundEndsAt=Date.now()+roundDuration*1000;startHostTimer();}else{if(roundTimer)clearInterval(roundTimer);$('raceTimer').textContent='';}await roomChannel.send({type:'broadcast',event:'race',payload:{state,duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});
-   $('raceStatus').textContent=state==='start'?'Перегони тривають!':state==='pause'?'Пауза.':'Перегони скинуто.';
+   if(state==='start'){const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Не вдалося почати: '+e.message;return}roundEndsAt=Date.now()+roundDuration*1000;startHostTimer();}
+   else{raceRunning=false;if(roundTimer)clearInterval(roundTimer);$('raceTimer').textContent='';}
+   raceRunning=state==='start';await roomChannel.send({type:'broadcast',event:'race',payload:{state,resetProgress:state==='start',duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});
+   $('raceStatus').textContent=state==='start'?'Перегони тривають!': 'Перегони зупинено.';
   }
-  $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('pause');$('raceReset').onclick=()=>sendRace('reset');
-  $('raceRestart').onclick=async()=>{const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Не вдалося перезапустити: '+e.message;return}progress=0;roundEndsAt=Date.now()+roundDuration*1000;raceRunning=true;startHostTimer();await roomChannel.send({type:'broadcast',event:'race',payload:{state:'start',resetProgress:true,duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});$('raceStatus').textContent='Новий раунд розпочато!';};
+  $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('reset');
   status.textContent='Кімнату створено. Раунд: '+roundDuration+' с · вітер '+(windEnabled?'увімкнено':'вимкнено')+'. Покажи гостям QR-код.';
  };
  const joinCode=params.get('join');if(joinCode){document.body.classList.add('player-only');$('code').value=joinCode.toUpperCase();$('code').hidden=true;$('playerCard').querySelector('h2').textContent='🏁 Ти на арені!';$('playerCard').querySelector('p').hidden=true;$('status').hidden=true;$('nick').focus();}
