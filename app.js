@@ -35,6 +35,7 @@ else{
    $('raceStatus').textContent=state==='start'?'Перегони тривають!':state==='pause'?'Пауза.':'Перегони скинуто.';
   }
   $('raceStart').onclick=()=>sendRace('start');$('racePause').onclick=()=>sendRace('pause');$('raceReset').onclick=()=>sendRace('reset');
+  $('raceRestart').onclick=async()=>{const {error:e}=await db.from('arena_players').update({progress:0}).eq('room_id',room.id);if(e){$('raceStatus').textContent='Не вдалося перезапустити: '+e.message;return}await roomChannel.send({type:'broadcast',event:'race',payload:{state:'reset',wind:windEnabled}});progress=0;roundEndsAt=Date.now()+roundDuration*1000;raceRunning=true;startHostTimer();await roomChannel.send({type:'broadcast',event:'race',payload:{state:'start',duration:roundDuration,wind:windEnabled,endsAt:roundEndsAt}});$('raceStatus').textContent='Новий раунд розпочато!';};
   status.textContent='Кімнату створено. Раунд: '+roundDuration+' с · вітер '+(windEnabled?'увімкнено':'вимкнено')+'. Покажи гостям QR-код.';
  };
  const joinCode=params.get('join');if(joinCode){document.body.classList.add('player-only');$('code').value=joinCode.toUpperCase();$('code').hidden=true;$('playerCard').querySelector('h2').textContent='🏁 Ти на арені!';$('playerCard').querySelector('p').hidden=true;$('status').hidden=true;$('nick').focus();}
@@ -72,7 +73,7 @@ else{
  $('screen').onclick=()=>{const c=$('screenCode').value.trim().toUpperCase();if(c)location.href='?screen='+encodeURIComponent(c)};
  const screenCode=params.get('screen');
  if(screenCode){
-  document.body.innerHTML='<main><div class="brand">◉ ГОЛОС АРЕНИ</div><h1>ТАБЛО</h1><div class="code">'+esc(screenCode)+'</div><div id="board" class="grid"></div><div class="status" id="screenStatus">Підключаємо табло…</div></main>';
+  document.body.classList.add('screen-mode');document.body.innerHTML='<main><div class="brand">◉ ГОЛОС АРЕНИ</div><h1>ТАБЛО</h1><div class="code">'+esc(screenCode)+'</div><div id="board" class="grid"></div><div class="status" id="screenStatus">Підключаємо табло…</div></main>';
   const {data:room,error}=await db.from('arena_rooms').select('id').eq('code',screenCode).single();
   if(error||!room){$('screenStatus').textContent='Кімнату не знайдено.';}
   else{
