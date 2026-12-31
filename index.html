@@ -63,6 +63,35 @@ body.screen-mode .runner-leg{display:block;}
 .podium-place.second{min-height:190px;border-color:#c5d7e5;}
 .podium-place.third{min-height:160px;border-color:#c88a5a;}
 @media(max-width:600px){.podium{gap:5px}.podium-place{min-height:125px}.podium-place.first{min-height:180px}.podium-place.second{min-height:145px}.podium-place.third{min-height:115px}}
+
+/* Premium arena visual pass */
+body.screen-mode{background:#07162b url('') center/cover fixed,radial-gradient(ellipse at 50% 0%,#14517a 0%,#08213d 48%,#050d1c 100%);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+body.screen-mode main{padding:clamp(14px,2.1vh,28px) clamp(14px,2.5vw,42px);display:flex;flex-direction:column;gap:clamp(8px,1.3vh,16px)}
+.race-header{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:12px;margin-bottom:clamp(5px,1vh,12px)}
+.race-brand{font-weight:1000;letter-spacing:.08em;color:#d4ff58;font-size:clamp(13px,1.5vw,21px);text-shadow:0 2px 12px #9bf34b55}
+.race-title{text-align:center;color:#fff;font-size:clamp(25px,3.8vw,52px);font-weight:1000;line-height:.98;font-style:italic;text-shadow:0 4px 0 #18334e,0 8px 18px #0008;transform:rotate(-2deg)}
+.race-title strong{display:block;color:#ffca53;font-size:1.04em;text-shadow:0 3px 0 #8e3d12,0 8px 20px #0009}
+.race-subtitle{text-align:right;color:#c5e7ff;font-size:clamp(9px,1vw,13px);font-weight:900;letter-spacing:.12em}
+body.screen-mode .race-track-group{padding:clamp(10px,1.5vh,18px) clamp(105px,11vw,155px) clamp(10px,1.5vh,18px) clamp(10px,1.2vw,18px);background:linear-gradient(180deg,#d9f3ffb8,#8cc8ef99);border:2px solid #e5f7ff;border-radius:22px;box-shadow:0 10px 24px #0005,inset 0 2px 8px #fff9}
+body.screen-mode .race-lane{height:clamp(76px,12vh,112px);margin:0 0 clamp(7px,1.1vh,12px);padding:8px 12px 8px 18px;border:1px solid #fff9;border-radius:12px;background:linear-gradient(180deg,#e6f8ffdc,#9dd8f2c9);box-shadow:inset 0 2px 9px #fff9,0 4px 9px #16405d44}
+body.screen-mode .race-lane:last-child{margin-bottom:0}
+body.screen-mode .lane-name{display:flex;align-items:center;gap:8px;color:#15304a;margin:0;font-size:clamp(12px,1.25vw,17px);font-weight:900}
+.lane-player-avatar{display:grid;place-items:center;width:clamp(34px,4vw,48px);height:clamp(34px,4vw,48px);font-size:clamp(24px,3vw,36px);background:linear-gradient(145deg,#fff,#b8d8ec);border:2px solid #fff;border-radius:50%;box-shadow:0 3px 9px #1235}
+body.screen-mode .lane-name small{margin-left:auto;color:#1b3d58;font-weight:900}
+body.screen-mode .runner{bottom:8px;width:clamp(52px,5.5vw,78px);height:clamp(60px,8vh,84px)}
+body.screen-mode .runner-body{font-size:clamp(38px,4.4vw,58px);filter:drop-shadow(0 5px 4px #1238)}
+body.screen-mode .race-track{height:clamp(8px,1.15vh,12px);background:#31587855;border:1px solid #fff8;border-radius:20px;margin-top:8px}
+body.screen-mode .race-track span{background:linear-gradient(90deg,#ff4b3e,#ffb83f);box-shadow:0 0 12px #ff9a4a;transition:width .25s}
+body.screen-mode .billion-finish{right:7px;width:clamp(90px,9vw,126px);font-size:clamp(23px,3vw,38px);filter:drop-shadow(0 5px 5px #5a3109)}
+body.screen-mode .billion-finish b{background:linear-gradient(180deg,#8b4c16,#42200b);border:2px solid #ffd36d;border-radius:12px;padding:7px 3px;font-size:clamp(12px,1.35vw,18px);box-shadow:0 0 15px #ffb82e77}
+body.screen-mode #screenStatus{align-self:center;background:linear-gradient(145deg,#182c43,#07172b);border:2px solid #f4c65c;border-radius:22px;padding:12px 30px;color:#ffe08a;font-size:clamp(17px,2vw,27px);box-shadow:0 0 25px #ffc44d55;text-align:center}
+body.screen-mode .podium-wrap{min-height:70vh;background:radial-gradient(ellipse at 50% 30%,#27638d,#07172c 72%);border:2px solid #a7dfff;border-radius:28px}
+.avatar-choice{min-height:108px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:900;background:linear-gradient(145deg,#243d58,#101c30);border:1px solid #5f8bad;box-shadow:inset 0 1px 0 #ffffff25,0 5px 12px #0003}
+.avatar-choice.selected{outline:3px solid #c5f65a;background:linear-gradient(145deg,#42602e,#172a28);box-shadow:0 0 18px #c5f65a66}
+.player-only body{background:radial-gradient(ellipse at 50% 0%,#25587a,#07172c 75%)}
+.player-only .card{background:linear-gradient(150deg,#1d3048,#101a2b);border:1px solid #5d8aaa;box-shadow:0 16px 36px #0005}
+.player-only .card h2{color:#f3f8ff}
+@media(max-width:700px){.race-header{grid-template-columns:1fr;gap:4px}.race-brand{text-align:center}.race-subtitle{display:none}.race-title{font-size:30px}}
 </style></head><body><main>
 <div class="brand">◉ ГОЛОС АРЕНИ</div><section class="hero"><p class="muted">Голос вирішує все.</p><h1>Твоя арена.<br><span style="color:var(--lime)">Твої правила.</span></h1><p class="muted">Онлайн-гра для подій. Ведучий керує раундом, гості підключаються з телефонів, а перегони з’являються на великому екрані.</p></section>
 <section class="grid"><div class="card" id="hostCard"><h2>🎙 Кабінет ведучого</h2><p class="muted">Створи кімнату та запроси гостей.</p><label for="roundDuration" class="muted">Тривалість раунду (секунди)</label><input id="roundDuration" type="number" min="10" max="180" step="5" value="20"><label class="muted"><input id="windEnabled" type="checkbox" checked style="width:auto;margin-right:8px">Режим зустрічного вітру</label><button id="create">Створити кімнату</button><div id="roomcode" class="code"></div><div id="hostPanel" class="host-panel" hidden><p class="muted">Учасники:</p><div id="hostPlayers"></div><p class="status" id="hostCount">Очікуємо на гравців…</p><div class="qr-wrap"><div id="roomQr"></div><div><b>Скануй QR-код і переходь одразу до вибору персонажа</b><p class="muted">Код кімнати вже буде заповнений.</p><button class="secondary" id="copyInvite">Скопіювати посилання</button></div></div><div class="host-actions"><button id="raceStart">▶ Старт</button><button class="secondary" id="racePause">Ⅱ Пауза</button><button class="secondary" id="raceReset">↺ Скинути</button><button class="secondary" id="raceRestart">⟲ Перезапуск</button></div><p class="status" id="raceStatus">Перегони ще не почалися.</p><p class="code" id="raceTimer"></p></div></div>
